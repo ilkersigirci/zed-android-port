@@ -32,6 +32,13 @@ A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of 
 - The environment a new terminal's shell gets from Zdroid has no `PWD`, `OLDPWD`, `SHLVL` or `LD_*`, its `SHLVL` is 1, and a login shell in the home folder shows `~`.
 - A tap with the S Pen's side button held opened the context menu, as a right-click does (checked by the tablet's owner).
 
+## 0.20.1 device checks
+
+0.20.1 merges Dylan's 0.4.5: his release of this fork's 0.20.0 with two fixes. Still to check:
+
+- With a login shell whose startup files take longer than 15 seconds (a `sleep 20` in `~/.zshrc`, say), a tool installed after the capture ends into a folder only the shell's PATH adds (mise's, for example) is on Zed's PATH a couple of seconds later, without a restart.
+- When Zdroid installs a newer remote server on an SSH host, it keeps an older `zed-remote-server-zdroid-*` binary that a process runs and removes an unused one. Its first new server is 0.21.0's, for Zed v1.30.2.
+
 ## Open findings from the 2026-10-26 and 2026-10-27 reviews
 
 The Android audit, the review of that week's PR stack and the two upstream-divergence audits found these.
@@ -41,10 +48,6 @@ The Android audit, the review of that week's PR stack and the two upstream-diver
 ## Open after the 2026-11 merge review
 
 - **Terminal touch scrolling moves by whole rows.** A finger drag on the terminal scrolls the grid a row per row of travel, because `Terminal::determine_scroll_lines` (`crates/terminal/src/terminal.rs`) turns pixels into whole lines. That reads as stepping next to the editor's pixel scrolling. A sub-row variant would keep a fractional offset in the terminal element and round it at paint. Deferred: correct as it is, and the editor's touch scrolling is where the time went.
-
-## Open from the 0.4.4 sync review, 2026-11-21
-
-- **A late login shell's folders aren't watched.** When the login shell's capture misses `LOGIN_CAPTURE_DEADLINE` (15 s), `runtime_setup::load_login_environment` starts `watch_rootfs_binaries` at the deadline, before the shell's PATH is applied, so it watches only the default binary folders. The farm is rebuilt when the capture ends, but a tool installed later into a folder only that PATH adds (mise's, for example) reaches the farm only after a change in a watched folder or a restart. Desktop Zed has no deadline: its Node detection waits for the shell. Starting the watcher again after a late capture would close it; it's Dylan's code, so send the fix to him first.
 
 ## Open from the final pass, 2026-10-31
 
