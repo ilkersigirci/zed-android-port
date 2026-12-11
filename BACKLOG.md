@@ -32,6 +32,12 @@ A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of 
 - The environment a new terminal's shell gets from Zdroid has no `PWD`, `OLDPWD`, `SHLVL` or `LD_*`, its `SHLVL` is 1, and a login shell in the home folder shows `~`.
 - A tap with the S Pen's side button held opened the context menu, as a right-click does (checked by the tablet's owner).
 
+## 0.21.2 device checks
+
+0.21.2 merges Dylan's re-release of 0.4.5, his release of this fork's 0.21.1. Still to check:
+
+- In split screen and in a DeX or freeform window, the agent threads sidebar's header and the agent archive's header keep the same edge padding as in full screen.
+
 ## Open from the 0.21.1 checks, 2026-11-30
 
 - **In split screen, the status bar covers the top of Zdroid's window (seen).** Android doesn't let an app in multi-window mode hide the status bar, and a split-screen window starts under it: the main window reported a top safe area of 45 px and drew its menu row beneath the status bar. The inset reaches gpui as `Window::insets().safe_area`, but `AndroidWindowState::layout_bounds` (`crates/gpui_android/src/window.rs`) moves the layout only for the keyboard, and Zed's workspace doesn't read the insets. A freeform window, which sits below the status bar, reported no top inset.
@@ -45,6 +51,23 @@ The Android audit, the review of that week's PR stack and the two upstream-diver
 ## Open after the 2026-11 merge review
 
 - **Terminal touch scrolling moves by whole rows.** A finger drag on the terminal scrolls the grid a row per row of travel, because `Terminal::determine_scroll_lines` (`crates/terminal/src/terminal.rs`) turns pixels into whole lines. That reads as stepping next to the editor's pixel scrolling. A sub-row variant would keep a fractional offset in the terminal element and round it at paint. Deferred: correct as it is, and the editor's touch scrolling is where the time went.
+
+## Open after the 2026-12 merge review
+
+- **Window controls are a third platform kind on Android, and gpui has no question for it.** Upstream's `platform_title_bar` decides between OS-drawn controls (macOS: leave room for the traffic lights) and app-drawn controls (Linux and Windows) with `cfg!(target_os = "macos")`, while the port makes `PlatformStyle::platform()` answer Mac on Android for menus and shortcut glyphs. Android has neither kind: a DeX window's title bar lies outside the surface and split screen has none. Since `is_fullscreen()` became "not in multi-window mode" (0.4.6), every site that splits the world by `cfg!` needs an Android gate; `PlatformTitleBar::render` and `SidebarWindowControls::new` carry one today. The adapter-shaped fix is a `Window` query the platform answers (OS-drawn, app-drawn, none) that those sites consult, with gpui_android answering none. Worth proposing upstream, since mobile is a target they build APIs for and the class recurs with every new site.
+
+## Show the app version inside the app (2026-12-02)
+
+- **Nothing in Zdroid says which version is running.** The menu bar leaves out Zed's About window on purpose (`menu_bar.rs`), the Android settings page shows the rootfs image but not the app, and the "Updated to Zdroid X" toast appears once. Dylan had to open Android's app info to confirm the 0.4.4 to 0.4.5 update, and the issue template asks reporters for the APK version. Cheap fix: a line on Settings > Android (app version from `updater::current_version`, the Zed release from `zed_release_version`, the rootfs image from the installer's sentinel, the loader path) and an "About Zdroid" palette action showing the same; Zed 1.30's `open_about_window` centers on a display and is not copied by the app, so a workspace modal or a notification is the fitting form.
+
+## Local backup and restore (idea, 2026-12-02)
+
+- **Export and import the whole runtime from Settings.** Born from the 0.4.5 gate, where the dev tablet was wiped for a clean-install check and the environment came back only by hand (`tar` from the terminal into `/sdcard/Download`). A snapshot is independent of the app version: the rootfs carries its own packages, the farm and the loader link are rebuilt at every boot, and Zed migrates its own config and database forward. **Export** writes one `tar.zst` of `files/rootfs` (home, SSH keys, tool logins, toolchains, everything apt and cargo installed) plus Zed's `files/{config,db,home,threads,prompts,external_agents,etc}` to a folder the user picks (the app already holds All files access, so a path under `/sdcard` works without the document picker), with an option to leave out build output (`target/`, `.cargo/registry`, `.rustup/toolchains` are the bulk: 5 GB of 11 on the dev tablet). **Import** on a fresh install goes through the installer's existing machinery: stop the children, extract into `rootfs.staging` with the same walker the bundled image uses (relative symlinks, modes, hard links as copies, device nodes skipped), swap, re-seed resolv and the time zone, refresh the farm, restart. Pieces in the tree: `zdroid_runtime::install` (the walker and the staging swap), `tar` and `flate2` as dependencies, `zstd` in the workspace (gzip is too slow for 11 GB on a tablet; zstd at a low level keeps up with the flash). Open questions: absolute symlinks inside home that name the files dir (`~/projects` does) and whether to rewrite them on import, and whether to back up `.rustup` by default since a wiped device re-downloads it in minutes. Deferred until asked; until then the manual recipe from the gate is the way (BACKLOG entry above, `review-pr31/REPORT.md` section 7 of the 0.4.5 round).
+
+## Findings from the 0.4.5 gate, 2026-12-02
+
+- **A relative path that crosses into a binding resolves inside the rootfs.** From the guest root, `tar czf x.tgz data/user/0/com.zdroid/files/config` found no such file while `ls /data/user/0/com.zdroid/files/config` listed it. Relative paths are handed to the kernel as they are, against the host cwd (the translated guest cwd), so `data/user/...` lands in the dummy mount chain the installer seeds inside the rootfs instead of in the files-dir binding. Absolute paths and `tar -C <absolute dir>` work. A fix would translate a relative path whose leading components reach a binding's guest path whenever the cwd lies above that binding, at the cost of a component compare per relative path syscall.
+- **`/etc/timezone` is gone after the essentials job.** The installer seeds it beside `/etc/localtime`, and Ubuntu 26.04's tzdata postinst removes the legacy file when the package installs, so a fresh install ends without it. `/etc/localtime` is what tzdata and `date` use, so the seed is moot once the essentials are in; the release gate checks `readlink /etc/localtime`. Drop the seed or leave it.
 
 ## Open from the final pass, 2026-10-31
 
