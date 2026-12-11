@@ -818,6 +818,8 @@ fn boot(
     gpui_android::storage::setup_user_symlinks(&home);
 
     release_channel::init(zed_release_version(), cx);
+    let release_channel = release_channel::ReleaseChannel::global(cx);
+    cx.set_app_identity(release_channel.app_id(), release_channel.display_name());
     migrate_development_credentials(cx);
     info!("zed_android: release_channel init");
 
@@ -1519,6 +1521,11 @@ fn show_path_prompt(path_prompt: gpui_android::PathPrompt, cx: &mut App) {
                     } else {
                         "~/".to_string()
                     };
+                    // A typed `./` or `../` starts from the folder the picker
+                    // opens in. Zed's own prompts start from the active file's
+                    // folder, but these answer the platform's prompt, which
+                    // desktop Zed leaves to the system dialog.
+                    let relative_to = PathBuf::from(&query);
                     if let Some(suggested_name) = path_prompt.suggested_name {
                         query.push_str(&suggested_name);
                     }
@@ -1526,6 +1533,7 @@ fn show_path_prompt(path_prompt: gpui_android::PathPrompt, cx: &mut App) {
                         path_prompt.answer,
                         lister,
                         path_prompt.creating_path,
+                        relative_to,
                         cx,
                     )
                     .show_hidden();
