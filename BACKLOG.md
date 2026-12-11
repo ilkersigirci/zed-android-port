@@ -32,6 +32,12 @@ A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of 
 - The environment a new terminal's shell gets from Zdroid has no `PWD`, `OLDPWD`, `SHLVL` or `LD_*`, its `SHLVL` is 1, and a login shell in the home folder shows `~`.
 - A tap with the S Pen's side button held opened the context menu, as a right-click does (checked by the tablet's owner).
 
+## 0.21.2 device checks
+
+0.21.2 merges Dylan's re-release of 0.4.5, his release of this fork's 0.21.1. Still to check:
+
+- In split screen and in a DeX or freeform window, the agent threads sidebar's header and the agent archive's header keep the same edge padding as in full screen.
+
 ## Open from the 0.21.1 checks, 2026-11-30
 
 - **In split screen, the status bar covers the top of Zdroid's window (seen).** Android doesn't let an app in multi-window mode hide the status bar, and a split-screen window starts under it: the main window reported a top safe area of 45 px and drew its menu row beneath the status bar. The inset reaches gpui as `Window::insets().safe_area`, but `AndroidWindowState::layout_bounds` (`crates/gpui_android/src/window.rs`) moves the layout only for the keyboard, and Zed's workspace doesn't read the insets. A freeform window, which sits below the status bar, reported no top inset.
@@ -99,7 +105,7 @@ Logcat of 0.10.0 (versionCode 65) on the tablet, from a fresh install through an
 
 ## Engine review of 2026-10-29 (`zd_engine_core`, `zd_loader`)
 
-A read of Dylan's engine as merged in 0.10.0. Fixes in Dylan's crates go to him as well.
+A read of Dylan's engine as merged in 0.10.0. Fixes in Dylan's crates go to him as well (FORK.md, "Syncing Dylan's repo").
 
 - **Blocking calls the handler makes for the guest can't be interrupted (seen).** Since `c28dd018d5` the SIGSYS handler blocks every other signal while it runs (`zd_loader/src/handler.rs:119`). `connect`, `accept4`, `sendto` (glibc's `send`), `sendmsg`/`recvmsg`, `openat` on a FIFO and the `linkat` copy fallback therefore ignore signals while they block: `timeout 2 cat` on a FIFO with no writer ignored the SIGTERM and needed `timeout`'s SIGKILL, Ctrl+C on `python3 -m http.server` waits for a request, and `alarm()` timeouts don't fire. The mask exists so a Go signal handler never sees the loader's registers; fixing this needs a design from Dylan.
 - **`..` across a binding edge resolves on the host (seen).** `translate.rs` picks the binding on the clamped, not normalized, path (`translate.rs:90` and `:99`), so `ls /tmp/../etc` lists the runtime's marker folder instead of the guest's `/etc`, and `/usr/../tmp` reaches the rootfs's own `/tmp`. Relative paths go to the kernel unclamped (`translate.rs:70-72`): from `/`, `ls ..` lists the app's files folder (`rootfs`, `zd-runtime`, `external_agents` and the rest). `rewrite_symlink_target` already does the needed `tree_of`/`escapes` check for symlinks.
