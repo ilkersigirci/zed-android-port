@@ -20,6 +20,8 @@ Semver-flavored, `vMAJOR.MINOR.PATCH`:
 
 Don't reuse a tag that shipped. A release that was pulled within the hour (deleted release and tag) is the one exception: the next build keeps the public version name and tag, and raises `versionCode` by one so a device that installed the pulled APK still updates in place (Android accepts an equal `versionCode` for a sideload, but the higher one removes any doubt). Don't add a new version with a hyphen suffix (e.g. `v0.1.1-hotfix`) — just bump PATCH.
 
+A second kind of pull: a release superseded within hours by a bigger one that contains it (2026-12-02: a 1.29.3 build shipped as 0.4.5, the 1.30.2 build as 0.4.6, and the single release ended up as 0.4.5 with versionCode 26). Publish the replacement first with the combined notes, then delete the superseded release and its tag; the bump commits stay in history. Two facts decide the name: the in-app updater compares version names (equal or lower means no offer), and every device that fetched a pulled release holds its name, so a replacement that reuses or goes below a pulled name is not offered to those devices until the next release, and the next release must be named above every pulled name. Fold stacked rounds before gating instead when you can; the device gate costs the same for one version as for two.
+
 ## End-to-end flow
 
 ### 1. Make sure code is on `main` and pushed
@@ -100,7 +102,7 @@ git push origin "$VERSION"
 
 ### 6. Stage the APK + write release notes
 
-Copy the APK to a versioned name and write notes to a temp file:
+Copy the APK to a versioned name and write notes to a temp file. macOS sweeps `/tmp` entries that go untouched for a few days, so a release that waits on a device gate loses its staged APK and notes there (0.4.5 did, over a week's pause); when the gate is not the same day, stage under a durable folder and copy to `/tmp` for the commands below:
 
 ```sh
 mkdir -p /tmp/zdroid-release-build
