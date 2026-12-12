@@ -74,6 +74,10 @@ empty bounds and the flag from `NotoColorEmojiFlags.ttf`, as on the tablet.
 Without `NotoColorEmoji.ttf`, all five came from `SamsungColorEmoji.ttf` and
 had bounds.
 
+With 0.22.1 on the tablet (2026-12-12), emoji drew in color in Samsung's style
+in the editor and the terminal. Listing and checking the fonts took 7.5–8 ms
+once the files were cached, against 2.2–2.6 ms for the old folder scan.
+
 ## When it can go
 
 When gpui's rasterizer draws COLR version 1, drop the check and keep loading
@@ -88,5 +92,4 @@ whether the iterator lists fonts marked `ignore="true"`, such as
 
 ## See also
 
-- `BACKLOG.md`, "0.22.1 device checks", for what's left to check on the
-  tablet.
+- `BACKLOG.md`, "0.22.1 device checks", for the tablet checks.

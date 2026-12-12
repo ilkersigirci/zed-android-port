@@ -55,11 +55,14 @@ Still to check:
 
 ## 0.22.1 device checks
 
-0.22.1 loads Android's system fonts as Android lists them and leaves out the COLRv1-only Noto Color Emoji. Still to check:
+0.22.1 loads Android's system fonts as Android lists them and leaves out the COLRv1-only Noto Color Emoji. On the tablet on 2026-12-12:
 
-- Emoji draw in color in the editor, the terminal and the agent panel, in Samsung's style as in other apps on the tablet, including flags, skin tones and joined sequences such as 👨‍👩‍👧.
-- CJK, symbols such as `❯` and `✻`, and box drawing still draw, and the log's "fonts: loaded … of Android's … font files" line names `NotoColorEmoji.ttf` as left out.
-- A cold start takes about as long as with 0.22.0.
+- Emoji drew in color, in Samsung's style, in the editor and the terminal, including flags, keycaps and skin tones. The editor drew joined sequences such as 👨‍👩‍👧 and 👩‍💻 as one glyph. The terminal drew them, and a thumb with a skin tone, as their parts side by side, because Zed's terminal gives each emoji its own cells (`crates/terminal_view/src/terminal_element.rs`).
+- Latin with Turkish letters, CJK, Arabic, Hebrew, Devanagari, Thai, Greek, Cyrillic, math, `❯`, `✻` and box drawing still drew. ⚡ drew as a plain symbol: cosmic-text's fallback list names "Noto Sans Symbols" before the emoji fonts, and Android's `NotoSansSymbols-Regular-Subsetted2.ttf`, in that family, has ⚡.
+- logcat returned no lines from the app's buffer that day, so the app's "fonts: loaded …" line couldn't be read. A probe running the same code on the tablet printed "loaded 236 of Android's 237 font files …, leaving out ["/system/fonts/NotoColorEmoji.ttf"]". It took 7.5–8 ms per run once the files were cached, against 2.2–2.6 ms for the old `/system/fonts` scan, so startup is about 5 ms longer.
+- Three cold starts took 329–426 ms to the first frame (`am start -W`, `TotalTime`), and the app came back with its project open.
+
+Still to check: emoji in the agent panel.
 
 ## Open from the 0.21.1 checks, 2026-11-30
 
