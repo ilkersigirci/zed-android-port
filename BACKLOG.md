@@ -14,7 +14,7 @@ Still unverified on a device: streamed responses and tool calls through an OpenA
 
 ## Scrolling a full-window editor runs at 65–85 fps on the 120 Hz panel
 
-Seen on 2026-11-12: a 3-second finger drag (`adb shell input swipe`) over `uv.lock`, with the editor filling the window, presented 70–85 frames a second, and 39–68% of the gaps between frames were longer than one refresh. With the terminal panel taking the bottom half, the same drag ran at 115 a second with one late frame in 125, so the cost grows with the text on screen. On 2026-11-30, with 0.21.1 (Zed v1.30.2, which reworked gpui's wgpu renderer), the same drag over the zoomed editor presented 65 frames a second in each of three runs, with 84% of the gaps longer than one refresh. The tablet was on battery with Battery Saver off, thermal status 0 and the panel at 120 Hz; no build from before 1.30 could run beside it for an A/B, since installing an older `versionCode` needs an uninstall.
+Seen on 2026-11-12: a 3-second finger drag (`adb shell input swipe`) over `uv.lock`, with the editor filling the window, presented 70–85 frames a second, and 39–68% of the gaps between frames were longer than one refresh. With the terminal panel taking the bottom half, the same drag ran at 115 a second with one late frame in 125, so the cost grows with the text on screen. On 2026-11-30, with 0.21.1 (Zed v1.30.2, which reworked gpui's wgpu renderer), the same drag over the zoomed editor presented 65 frames a second in each of three runs, with 84% of the gaps longer than one refresh. The tablet was on battery with Battery Saver off, thermal status 0 and the panel at 120 Hz; no build from before 1.30 could run beside it for an A/B, since installing an older `versionCode` needs an uninstall. On 2026-12-12, with 0.22.0 (Zed v1.32.0, which keeps layout nodes and measured layouts between frames), the same drag under the same conditions presented 74–75 frames a second in each of three runs, with 60–62% of the gaps longer than one refresh.
 
 A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of CPU per frame on the prime core at its maximum clock, so the CPU scheduler can't help; a performance hint session changed nothing (`crates/gpui_android/docs/workarounds/choreographer-vsync.md`). Each frame's main-thread time split into painting glyphs (24%: `TextSystem::raster_bounds` 12.6% and `WgpuAtlas::get_or_insert_with` 8.6% of the thread's own time, two locked hash lookups per glyph per frame), the editor's layout (about 20%), sorting sprites and uploading them to the GPU (about 10%), and stack switching (7%), the only part desktop doesn't pay. 0.9.23 removed the stack switching (`crates/gpui_android/docs/workarounds/stacker-android-stack-limit.md`). The per-glyph lookups, unchanged at Zed v1.32.0, are the largest remaining cost, and reducing them means changing gpui's glyph caching.
 
@@ -40,13 +40,22 @@ A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of 
 
 ## 0.22.0 device checks
 
-0.22.0 merges Zed v1.32.0. Still to check:
+0.22.0 merges Zed v1.32.0. On the tablet on 2026-12-12:
 
-- An SSH project downloads `zed-remote-server-zdroid-1.32.0` and removes the older `zdroid-*` servers no process runs, and a new Claude Agent and a new Codex thread answer there.
+- An SSH project had downloaded `zed-remote-server-zdroid-1.32.0` to the host, and no older `zdroid-*` server was left beside it.
+- Text, icons and a JPEG drew as before in the editor, the terminal and the Settings window, and a flag emoji drew in color. Other emoji drew nothing; see "Emoji other than flags draw nothing" below.
+- A drag over `uv.lock` in the zoomed editor presented 74–75 frames a second, up from 65 with 0.21.1 (see "Scrolling a full-window editor" above).
+- In **Clone Repository**'s folder picker, `./` listed the project folder the picker opened in, and `../` the folder above it.
+
+Still to check:
+
+- A new Claude Agent and a new Codex thread answer in an SSH project.
 - A local agent from the registry (Claude Agent, Codex) still installs, starts and updates: since 1.32 Zed locks an agent's version folder while the agent runs (`Fs::lock_file`, an `flock`) and removes only versions no running agent holds.
-- Text, emoji, icons and images draw as before in the editor, the terminal and pop-up windows: 1.32 places each glyph from an anchor, finds color glyphs from the font's tables, and evicts images from the GPU atlas by size.
-- Scrolling the full-window editor over `uv.lock`, measured as for the 65 frames a second of 0.21.1 (see "Scrolling a full-window editor" above): 1.32 keeps layout nodes and measured layouts between frames.
-- Typing `./` or `../` in the path picker of **Clone Repository** or the project panel's **Download** lists the folder the picker opened in, or the one above it.
+- `./` in the project panel's **Download** picker, which opens with the file's name in its query, lists the folder the picker opened in.
+
+## Open from the 0.22.0 checks, 2026-12-12
+
+- **Emoji other than flags draw nothing (seen).** In the editor and the terminal, 😀, 🚀, ❤️ and ✅ left blank cells while 🇹🇷 drew in color. For emoji, cosmic-text falls back to the "Noto Color Emoji" family, which Android ships as `/system/fonts/NotoColorEmoji.ttf`. On the tablet that font has only COLRv1 color glyphs, with no COLR version 0 records, and its emoji glyphs have empty outlines. swash 0.2.10, which rasterizes gpui's glyphs, reads only version 0 records, so it draws nothing for them. The flag comes from `NotoColorEmojiFlags.ttf`, a CBDT bitmap font, which 1.32 recognizes as a color font from its tables. Zed v1.30.2 used the same cosmic-text, swash and fallback, so 0.21.1 most likely drew no emoji either (not checked on the device). On One UI, `/system/fonts/SamsungColorEmoji.ttf` is a CBDT font with the emoji. Two ways to fix it, neither tried: skip the fonts swash can't draw when `AndroidPlatform` loads `/system/fonts` (`crates/gpui_android/src/platform.rs`), so that cosmic-text falls back to another font that covers the emoji; or name a CBDT font in `buffer_font_fallbacks` and the terminal's `font_fallbacks`.
 
 ## Open from the 0.21.1 checks, 2026-11-30
 
