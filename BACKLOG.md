@@ -43,7 +43,7 @@ A profile on 0.9.21 (2026-10-29) found `android_main` spending about 12.5 ms of 
 0.22.0 merges Zed v1.32.0. On the tablet on 2026-12-12:
 
 - An SSH project had downloaded `zed-remote-server-zdroid-1.32.0` to the host, and no older `zdroid-*` server was left beside it.
-- Text, icons and a JPEG drew as before in the editor, the terminal and the Settings window, and a flag emoji drew in color. Other emoji drew nothing; see "Emoji other than flags draw nothing" below.
+- Text, icons and a JPEG drew as before in the editor, the terminal and the Settings window, and a flag emoji drew in color. Other emoji drew nothing; 0.22.1 fixes that (`crates/gpui_android/docs/workarounds/colrv1-emoji.md`).
 - A drag over `uv.lock` in the zoomed editor presented 74–75 frames a second, up from 65 with 0.21.1 (see "Scrolling a full-window editor" above).
 - In **Clone Repository**'s folder picker, `./` listed the project folder the picker opened in, and `../` the folder above it.
 
@@ -53,9 +53,13 @@ Still to check:
 - A local agent from the registry (Claude Agent, Codex) still installs, starts and updates: since 1.32 Zed locks an agent's version folder while the agent runs (`Fs::lock_file`, an `flock`) and removes only versions no running agent holds.
 - `./` in the project panel's **Download** picker, which opens with the file's name in its query, lists the folder the picker opened in.
 
-## Open from the 0.22.0 checks, 2026-12-12
+## 0.22.1 device checks
 
-- **Emoji other than flags draw nothing (seen).** In the editor and the terminal, 😀, 🚀, ❤️ and ✅ left blank cells while 🇹🇷 drew in color. For emoji, cosmic-text falls back to the "Noto Color Emoji" family, which Android ships as `/system/fonts/NotoColorEmoji.ttf`. On the tablet that font has only COLRv1 color glyphs, with no COLR version 0 records, and its emoji glyphs have empty outlines. swash 0.2.10, which rasterizes gpui's glyphs, reads only version 0 records, so it draws nothing for them. The flag comes from `NotoColorEmojiFlags.ttf`, a CBDT bitmap font, which 1.32 recognizes as a color font from its tables. Zed v1.30.2 used the same cosmic-text, swash and fallback, so 0.21.1 most likely drew no emoji either (not checked on the device). On One UI, `/system/fonts/SamsungColorEmoji.ttf` is a CBDT font with the emoji. Two ways to fix it, neither tried: skip the fonts swash can't draw when `AndroidPlatform` loads `/system/fonts` (`crates/gpui_android/src/platform.rs`), so that cosmic-text falls back to another font that covers the emoji; or name a CBDT font in `buffer_font_fallbacks` and the terminal's `font_fallbacks`.
+0.22.1 loads Android's system fonts as Android lists them and leaves out the COLRv1-only Noto Color Emoji. Still to check:
+
+- Emoji draw in color in the editor, the terminal and the agent panel, in Samsung's style as in other apps on the tablet, including flags, skin tones and joined sequences such as 👨‍👩‍👧.
+- CJK, symbols such as `❯` and `✻`, and box drawing still draw, and the log's "fonts: loaded … of Android's … font files" line names `NotoColorEmoji.ttf` as left out.
+- A cold start takes about as long as with 0.22.0.
 
 ## Open from the 0.21.1 checks, 2026-11-30
 
