@@ -224,7 +224,7 @@ The workflow rejects any APK whose certificate doesn't match `SIGNING_CERT_SHA25
 
    If `git tag` says the tag already exists and it isn't this fork's, it's a local copy of Zed's: remove those as described under [Remotes](#remotes-one-time-per-clone).
 
-3. The workflow builds the APK, attests its provenance, and publishes a **pre-release** with `Zdroid-X.Y.Z.apk` attached. A tag that doesn't match `versionName` fails right away.
+3. The workflow builds the APK, attests its provenance, and publishes a **pre-release** with `Zdroid-X.Y.Z.apk` attached. A tag that doesn't match `versionName` fails right away. When a job fails on something outside the repository, such as a download or Sigstore's transparency log, click **Re-run failed jobs** on the run's page and leave the tag where it is: nothing was published, so there is nothing to delete. v0.22.0 and v0.24.0 were both published by a re-run.
 4. Install the pre-release on a device and run the smoke checklist in RELEASING.md.
 5. If it passes, edit the release on GitHub: clear **Set as a pre-release** and tick **Set as the latest release**. The in-app updater only follows the latest release. If it fails, fix it on `zdroid` and cut a new PATCH tag. Don't delete or re-upload releases.
 
